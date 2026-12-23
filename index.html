@@ -8,9 +8,6 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <title>FretSpark</title>
-  <link rel="manifest" href="manifest.json?v=12" />
-  <link rel="icon" type="image/png" sizes="192x192" href="icon-192-v2.png" />
-  <link rel="apple-touch-icon" href="icon-512-v2.png" />
   <style>
     :root {
       --bg: #000000;
@@ -848,7 +845,146 @@
       animation: auroraBreath 11s ease-in-out infinite;
       transform-origin: 50% 10%;
     }
+
+    /* === Animated Visual Lesson Guide (Mini-Fretboard + Finger Dots + Strum Sweep + Bend) === */
+    .vguide-wrap {
+      border-radius: 16px;
+      padding: 12px;
+      background: rgba(6, 9, 15, 0.86);
+      border: 0.5px solid rgba(106, 169, 255, 0.22);
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+      animation: cardFade 0.26s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+    .vguide-status {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 12px;
+    }
+    .vguide-board {
+      position: relative;
+      border-radius: 11px;
+      overflow: clip;
+      background: rgba(16, 20, 30, 0.72);
+      border: 0.5px solid rgba(255, 255, 255, 0.08);
+      padding: 6px 0;
+    }
+    .vg-head {
+      display: grid;
+      grid-template-columns: 30px repeat(6, 1fr);
+      font-size: 10px;
+      color: var(--text-3);
+      text-align: center;
+      margin-bottom: 3px;
+      font-variant-numeric: tabular-nums;
+    }
+    .vg-row {
+      display: grid;
+      grid-template-columns: 30px repeat(6, 1fr);
+      position: relative;
+      height: 22px;
+      align-items: center;
+    }
+    .vg-lbl {
+      font-size: 10px;
+      font-weight: 600;
+      color: var(--text-3);
+      text-align: center;
+      z-index: 2;
+      font-family: ui-monospace, Menlo, monospace;
+    }
+    .vg-str-line {
+      position: absolute;
+      left: 28px;
+      right: 0;
+      top: 50%;
+      transform: translateY(-50%);
+      background: linear-gradient(rgba(255,255,255,0.6), rgba(160,160,166,0.38));
+      opacity: 0.45;
+      pointer-events: none;
+    }
+    .vg-str-line.vib {
+      animation: stringVibrate 0.56s cubic-bezier(0.25, 0.8, 0.25, 1) forwards;
+      opacity: 1;
+    }
+    .vg-cell {
+      position: relative;
+      height: 100%;
+      border-right: 0.5px solid rgba(255, 255, 255, 0.09);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 2;
+    }
+    .vg-cell.nut {
+      border-right: 2.5px solid rgba(255, 255, 255, 0.36);
+      background: rgba(255, 255, 255, 0.03);
+    }
+    .vg-dot {
+      width: 17px;
+      height: 17px;
+      border-radius: 50%;
+      background: linear-gradient(180deg, #86bcff 0%, #5698f5 100%);
+      color: #061124;
+      font-size: 9px;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 0 12px rgba(106, 169, 255, 0.85);
+      animation: vgDotPop 0.24s cubic-bezier(0.22, 1.35, 0.36, 1) both;
+    }
+    .vg-dot.open-ring {
+      background: rgba(76, 217, 166, 0.22);
+      border: 1.8px solid var(--mint);
+      color: var(--mint);
+      box-shadow: 0 0 10px rgba(76, 217, 166, 0.55);
+    }
+    .vg-dot.pm {
+      background: rgba(255, 107, 114, 0.24);
+      border: 1.8px solid var(--red);
+      color: #ffd5d2;
+      box-shadow: 0 0 10px rgba(255, 107, 114, 0.5);
+    }
+    .vg-dot.bend {
+      animation: vgBendPush 0.44s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+    @keyframes vgDotPop {
+      0%   { transform: scale(0.45); opacity: 0; }
+      70%  { transform: scale(1.18); opacity: 1; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+    @keyframes vgBendPush {
+      0%   { transform: translateY(0) scale(0.95); }
+      45%  { transform: translateY(-10px) scale(1.12); background: var(--mint); color: #061124; }
+      100% { transform: translateY(-10px) scale(1.04); background: var(--mint); color: #061124; }
+    }
+    .vg-strum-beam {
+      position: absolute;
+      left: 30px;
+      right: 0;
+      height: 3px;
+      background: linear-gradient(90deg, transparent, rgba(106, 169, 255, 0.9), transparent);
+      box-shadow: 0 0 10px rgba(106, 169, 255, 0.8);
+      pointer-events: none;
+      z-index: 4;
+      bottom: 4px;
+      opacity: 0;
+    }
+    .vg-strum-beam.sweep {
+      animation: strumSweep 0.34s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+    @keyframes strumSweep {
+      0%   { transform: translateY(0); opacity: 0.95; }
+      100% { transform: translateY(-132px); opacity: 0; }
+    }
   </style>
+  <link rel="manifest" href="manifest.json?v=14" />
+  <link rel="icon" type="image/png" sizes="192x192" href="icon-192-v2.png" />
+  <link rel="apple-touch-icon" href="icon-512-v2.png" />
 </head>
 <body>
 
@@ -1403,7 +1539,7 @@
       quizActive: false, quizScore: 0, quizStreak: 0, quizTimeLeft: 60, quizTimer: null, quizTarget: null,
       micGameActive: false, micGameScore: 0, micGameTarget: null,
       timerSeconds: 600, timerInitial: 600, timerRunning: false, timerInterval: null,
-      demoPlayingId: null, demoActiveIdx: -1
+      demoPlayingId: null, demoActiveIdx: -1, visualGuideId: null, visualStepData: null
     };
 
     function saveStore() {
@@ -2186,22 +2322,219 @@
       demoTimeouts.forEach(t => clearTimeout(t));
       demoTimeouts = [];
     }
+
+    // Find best string & fret position on guitar neck for any MIDI note
+    function midiToStringFret(midi, preferMinFret = 0) {
+      let best = null;
+      STD_STRINGS.forEach((str, sIdx) => {
+        const fret = midi - str.midi;
+        if (fret >= 0 && fret <= 12) {
+          const penalty = (fret < preferMinFret ? 20 : 0) + fret;
+          if (!best || penalty < best.penalty) {
+            best = { sIdx, fret, strName: str.name, note: NOTES[midi % 12], penalty };
+          }
+        }
+      });
+      return best || { sIdx: 5, fret: Math.max(0, midi - 40), strName: 'E', note: NOTES[midi % 12], penalty: 0 };
+    }
+
+    function getLessonFretStart(lesson) {
+      let minPos = 99;
+      (lesson.demo || []).forEach(it => {
+        if (it.t === 'n') {
+          const sf = midiToStringFret(it.m, lesson.id.startsWith('l') ? 5 : 0);
+          if (sf.fret > 0 && sf.fret < minPos) minPos = sf.fret;
+        } else if (it.t === 'c') {
+          const c = CHORDS.find(x => x.id === it.id);
+          if (c) c.frets.forEach(f => { if (f > 0 && f < minPos) minPos = f; });
+        }
+      });
+      if (minPos === 99 || minPos <= 3) return 0;
+      return Math.min(7, minPos - 1);
+    }
+
+    function buildVisualGuideHTML(lesson) {
+      const startFret = getLessonFretStart(lesson);
+      const frets = Array.from({ length: 6 }, (_, i) => startFret + i);
+      const step = (state.demoPlayingId === lesson.id) ? state.visualStepData : null;
+      const activeDots = (step && step.dots) ? step.dots : [];
+      const activeStrings = new Set(activeDots.map(d => d.sIdx));
+      const labelTxt = step ? step.label : 'Tap Watch Demo to animate each string & fret';
+      const badgeTxt = step ? step.badge : (lesson.tone ? lesson.tone.toUpperCase() : 'READY');
+
+      let html = `<div class="vguide-wrap" data-vg-for="${lesson.id}">
+        <div class="vguide-status">
+          <span class="vg-status-label" style="color:var(--text);font-weight:600;">${labelTxt}</span>
+          <span class="vg-status-badge meta-pill amber num" style="font-size:10px;padding:2px 8px;">${badgeTxt}</span>
+        </div>
+        <div class="vguide-board">
+          <div class="vg-strum-beam ${step && step.isChord ? 'sweep' : ''}"></div>
+          <div class="vg-head"><div></div>${frets.map(f => `<div>${f === 0 ? 'Open' : f}</div>`).join('')}</div>`;
+
+      STD_STRINGS.forEach((str, sIdx) => {
+        const vib = activeStrings.has(sIdx) ? 'vib' : '';
+        html += `<div class="vg-row"><div class="vg-lbl">${str.name}</div><div class="vg-str-line ${vib}" data-vg-str="${sIdx}" style="height:${Math.max(1, str.thick * 0.72).toFixed(1)}px;"></div>`;
+        frets.forEach(f => {
+          const dot = activeDots.find(d => d.sIdx === sIdx && d.fret === f);
+          let inner = '';
+          if (dot) {
+            const cls = `vg-dot${f === 0 ? ' open-ring' : ''}${dot.pm ? ' pm' : ''}${dot.bend ? ' bend' : ''}`;
+            const txt = dot.pm ? 'PM' : (dot.bend ? '↑' : dot.label);
+            inner = `<span class="${cls}">${txt}</span>`;
+          }
+          html += `<div class="vg-cell ${f === 0 ? 'nut' : ''}" data-vg-cell="${sIdx}-${f}">${inner}</div>`;
+        });
+        html += `</div>`;
+      });
+
+      html += `</div></div>`;
+      return html;
+    }
+
+    function updateLessonStepUI(lesson, activeIdx, step) {
+      const card = document.querySelector(`.lesson-row[data-lesson-id="${lesson.id}"]`);
+      if (!card) return;
+
+      // Update TAB strip playing highlight in place (no full card re-render)
+      const tabCells = card.querySelectorAll('.tab-strip .tab-cell');
+      tabCells.forEach((el, i) => {
+        el.classList.toggle('playing', i === activeIdx);
+      });
+
+      // Ensure mini-fretboard exists inside this card without touching any other card
+      let vg = card.querySelector(`.vguide-wrap[data-vg-for="${lesson.id}"]`);
+      if (!vg && lesson.demo && lesson.demo.length) {
+        const btnRow = card.querySelector('[data-btn-row]');
+        if (btnRow) {
+          btnRow.insertAdjacentHTML('beforebegin', buildVisualGuideHTML(lesson));
+          vg = card.querySelector(`.vguide-wrap[data-vg-for="${lesson.id}"]`);
+          const toggleBtn = card.querySelector(`[data-toggle-guide="${lesson.id}"]`);
+          if (toggleBtn) toggleBtn.textContent = 'Hide Guide';
+        }
+      }
+      if (!vg) return;
+
+      // Update status label & badge
+      const labelEl = vg.querySelector('.vg-status-label');
+      const badgeEl = vg.querySelector('.vg-status-badge');
+      if (labelEl) labelEl.textContent = step ? step.label : 'Tap Watch Demo to animate each string & fret';
+      if (badgeEl) badgeEl.textContent = step ? step.badge : (lesson.tone ? lesson.tone.toUpperCase() : 'READY');
+
+      // Clear previous dots
+      vg.querySelectorAll('.vg-cell').forEach(cell => {
+        if (cell.firstChild) cell.innerHTML = '';
+      });
+
+      const activeDots = (step && step.dots) ? step.dots : [];
+      const activeStrings = new Set(activeDots.map(d => d.sIdx));
+
+      // Re-trigger vibrating strings cleanly
+      vg.querySelectorAll('.vg-str-line').forEach(line => {
+        const sIdx = Number(line.dataset.vgStr);
+        line.classList.remove('vib');
+        if (activeStrings.has(sIdx)) {
+          void line.offsetWidth;
+          line.classList.add('vib');
+        }
+      });
+
+      // Insert active fret dots with pop/bend/pm animation
+      activeDots.forEach(dot => {
+        const cell = vg.querySelector(`.vg-cell[data-vg-cell="${dot.sIdx}-${dot.fret}"]`);
+        if (cell) {
+          const cls = `vg-dot${dot.fret === 0 ? ' open-ring' : ''}${dot.pm ? ' pm' : ''}${dot.bend ? ' bend' : ''}`;
+          const txt = dot.pm ? 'PM' : (dot.bend ? '↑' : dot.label);
+          cell.innerHTML = `<span class="${cls}">${txt}</span>`;
+        }
+      });
+
+      // Trigger chord strum beam sweep cleanly
+      const beam = vg.querySelector('.vg-strum-beam');
+      if (beam) {
+        beam.classList.remove('sweep');
+        if (step && step.isChord) {
+          void beam.offsetWidth;
+          beam.classList.add('sweep');
+        }
+      }
+    }
+
+    function clearAllLessonGuidesExcept(keepId) {
+      document.querySelectorAll('.vguide-wrap').forEach(el => {
+        const id = el.dataset.vgFor;
+        if (id !== keepId) {
+          el.remove();
+          const btn = document.querySelector(`[data-toggle-guide="${id}"]`);
+          if (btn) btn.textContent = 'Show Guide';
+        }
+      });
+    }
+
     function playLessonDemo(lesson) {
       clearDemoTimeouts();
       if (lesson.tone) setToneMode(lesson.tone);
-      state.demoPlayingId = lesson.id; let elapsed = 0;
+      const prevPlayingId = state.demoPlayingId;
+      if (prevPlayingId && prevPlayingId !== lesson.id) {
+        const prevCard = document.querySelector(`.lesson-row[data-lesson-id="${prevPlayingId}"]`);
+        if (prevCard) prevCard.querySelectorAll('.tab-strip .tab-cell.playing').forEach(el => el.classList.remove('playing'));
+      }
+      state.visualGuideId = lesson.id;
+      state.demoPlayingId = lesson.id;
+      state.visualStepData = null;
+      clearAllLessonGuidesExcept(lesson.id);
+      updateLessonStepUI(lesson, -1, null);
+      const preferMin = lesson.id.startsWith('l') ? 5 : 0;
+      let elapsed = 0;
+
       if (lesson.demo && lesson.demo.length) {
         lesson.demo.forEach((it, idx) => {
           const dd = elapsed;
           demoTimeouts.push(setTimeout(() => {
-            state.demoActiveIdx = idx; renderDrills();
-            if (it.t === 'c') { const c = CHORDS.find(x => x.id === it.id); if (c) playChord(c, false); }
-            else playGuitarNote(midiToFreq(it.m), Math.max(0.42, it.d + 0.12), 0.45, { palmMuted: !!it.pm, bendToFreq: it.bend ? midiToFreq(it.bend) : null });
+            state.demoActiveIdx = idx;
+            if (it.t === 'c') {
+              const c = CHORDS.find(x => x.id === it.id);
+              if (c) {
+                const dots = [];
+                c.frets.forEach((f, lowIdx) => {
+                  if (f >= 0) {
+                    const sIdx = 5 - lowIdx; // map low E(0)..high e(5) -> row high e(0)..low E(5)
+                    dots.push({ sIdx, fret: f, label: f === 0 ? 'O' : String(f), pm: false, bend: false });
+                  }
+                });
+                state.visualStepData = {
+                  dots,
+                  isChord: true,
+                  label: `Strum ${c.name}  ·  ${c.notes}`,
+                  badge: 'CHORD'
+                };
+                updateLessonStepUI(lesson, idx, state.visualStepData);
+                playChord(c, false);
+              }
+            } else {
+              const sf = midiToStringFret(it.m, preferMin);
+              const sNum = sf.sIdx + 1;
+              state.visualStepData = {
+                dots: [{ sIdx: sf.sIdx, fret: sf.fret, label: sf.fret === 0 ? 'O' : String(sf.fret), pm: !!it.pm, bend: !!it.bend }],
+                isChord: false,
+                label: `String ${sNum} (${sf.strName})  ·  Fret ${sf.fret}  ·  ${sf.note}${it.pm ? ' (Palm Mute)' : ''}${it.bend ? ' (Bend ↑)' : ''}`,
+                badge: it.pm ? 'MUTE' : (it.bend ? 'BEND' : `STR ${sNum}`)
+              };
+              updateLessonStepUI(lesson, idx, state.visualStepData);
+              playGuitarNote(midiToFreq(it.m), Math.max(0.42, it.d + 0.12), 0.45, { palmMuted: !!it.pm, bendToFreq: it.bend ? midiToFreq(it.bend) : null });
+            }
           }, dd));
-          elapsed += it.t === 'c' ? 620 : Math.round(it.d * 1000);
+          elapsed += it.t === 'c' ? 660 : Math.round(Math.max(0.32, it.d) * 1000);
         });
-        demoTimeouts.push(setTimeout(() => { state.demoPlayingId = null; state.demoActiveIdx = -1; renderDrills(); }, elapsed + 120));
-      } else { setBpm(lesson.bpm); showToast(`Metronome set to ${lesson.bpm} BPM`); }
+        demoTimeouts.push(setTimeout(() => {
+          state.demoPlayingId = null;
+          state.demoActiveIdx = -1;
+          state.visualStepData = null;
+          updateLessonStepUI(lesson, -1, null);
+        }, elapsed + 260));
+      } else {
+        setBpm(lesson.bpm);
+        showToast(`Metronome set to ${lesson.bpm} BPM`);
+      }
     }
     function startGuidedDrill(lesson) {
       setBpm(lesson.bpm); clearInterval(state.timerInterval);
@@ -2229,7 +2562,7 @@
       document.getElementById('drillsList').innerHTML = active.lessons.map(d => {
         const done = !!state.completedDrills[d.id];
         const tabHtml = (d.tokens || []).map((tk, i) => `<span class="tab-cell mono ${state.demoPlayingId === d.id && state.demoActiveIdx === i ? 'playing' : ''}">${tk}</span>`).join('');
-        return `<div class="lesson-row glass ${done ? 'done' : ''}">
+        return `<div class="lesson-row glass ${done ? 'done' : ''}" data-lesson-id="${d.id}">
           <div style="display:flex;gap:12px;align-items:flex-start;">
             <button type="button" class="chk-btn ${done ? 'done' : ''}" data-drill="${d.id}">${ICONS.check}</button>
             <div style="flex:1;min-width:0;">
@@ -2241,8 +2574,10 @@
             </div>
           </div>
           ${tabHtml ? `<div class="tab-strip">${tabHtml}</div>` : ''}
-          <div style="display:flex;gap:8px;">
-            <button type="button" class="btn btn-xs btn-glass" data-demo="${d.id}">Demo</button>
+          ${(state.visualGuideId === d.id && d.demo && d.demo.length) ? buildVisualGuideHTML(d) : ''}
+          <div data-btn-row style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button type="button" class="btn btn-xs btn-glass" data-demo="${d.id}">Watch Demo</button>
+            ${(d.demo && d.demo.length) ? `<button type="button" class="btn btn-xs btn-glass" data-toggle-guide="${d.id}">${state.visualGuideId === d.id ? 'Hide Guide' : 'Show Guide'}</button>` : ''}
             <button type="button" class="btn btn-xs btn-primary" data-start="${d.id}">Start</button>
           </div>
         </div>`;
@@ -2255,6 +2590,23 @@
       }));
       document.querySelectorAll('[data-demo]').forEach(b => b.addEventListener('click', () => {
         const l = active.lessons.find(x => x.id === b.dataset.demo); if (l) playLessonDemo(l);
+      }));
+      document.querySelectorAll('[data-toggle-guide]').forEach(b => b.addEventListener('click', () => {
+        const id = b.dataset.toggleGuide;
+        const lesson = active.lessons.find(x => x.id === id);
+        if (!lesson) return;
+        if (state.visualGuideId === id) {
+          state.visualGuideId = null;
+          const card = document.querySelector(`.lesson-row[data-lesson-id="${id}"]`);
+          const vg = card ? card.querySelector('.vguide-wrap') : null;
+          if (vg) vg.remove();
+          b.textContent = 'Show Guide';
+        } else {
+          state.visualGuideId = id;
+          clearAllLessonGuidesExcept(id);
+          updateLessonStepUI(lesson, state.demoPlayingId === id ? state.demoActiveIdx : -1, state.demoPlayingId === id ? state.visualStepData : null);
+          b.textContent = 'Hide Guide';
+        }
       }));
       document.querySelectorAll('[data-start]').forEach(b => b.addEventListener('click', () => {
         const l = active.lessons.find(x => x.id === b.dataset.start); if (l) startGuidedDrill(l);
@@ -2433,12 +2785,13 @@
     updateTimerUI();
     try { if (!localStorage.getItem('fretspark_tutorial_seen_v3')) openTutorial(); } catch (e) { openTutorial(); }
   </script>
-  <script>
-    if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
-      navigator.serviceWorker.register('sw.js?v=12').then(reg => {
-        if (reg.update) reg.update();
-      }).catch(() => {});
-    }
-  </script>
+
+<script>
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('sw.js?v=14').catch(() => {});
+  });
+}
+</script>
 </body>
 </html>

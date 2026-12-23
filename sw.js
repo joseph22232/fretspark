@@ -1,4 +1,4 @@
-const CACHE_NAME = 'fretspark-v12';
+const CACHE_NAME = 'fretspark-v14';
 const ASSETS = ['./', './index.html', './manifest.json', './icon-192-v2.png', './icon-512-v2.png'];
 
 self.addEventListener('install', (e) => {
