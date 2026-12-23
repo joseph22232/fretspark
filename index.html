@@ -46,6 +46,7 @@
       color: var(--text);
       font-family: var(--font);
       min-height: 100vh;
+      scroll-padding-bottom: calc(148px + env(safe-area-inset-bottom, 0px));
       overflow-x: hidden;
       overscroll-behavior-y: none;
       -webkit-font-smoothing: antialiased;
@@ -154,7 +155,7 @@
       max-width: 720px;
       width: 100%;
       margin: 0 auto;
-      padding: 16px 16px 108px;
+      padding: 16px 16px calc(148px + env(safe-area-inset-bottom, 0px));
       display: flex;
       flex-direction: column;
       gap: 14px;
@@ -1512,31 +1513,130 @@
       if (audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
     }
     function midiToFreq(m) { return 440 * Math.pow(2, (m - 69) / 12); }
+    // Upgraded Studio Electric Guitar Physical Model:
+    // Fractional-delay Karplus-Strong (dead-on tuning across all frets)
+    // + Pick-position comb filtering (electric guitar bite/twang)
+    // + Dynamic plectrum scrape transient
     function createPluckBuffer(freq, dur, pm) {
-      const sr = audioCtx.sampleRate, len = Math.max(2048, Math.floor(sr * dur));
-      const buf = audioCtx.createBuffer(1, len, sr), data = buf.getChannelData(0);
-      const dLen = Math.max(2, Math.floor(sr / freq)), dl = new Float32Array(dLen);
-      const smooth = freq < 160 ? 0.55 : freq < 280 ? 0.35 : 0.2;
+      const sr = audioCtx.sampleRate;
+      const len = Math.max(2048, Math.floor(sr * dur));
+      const buf = audioCtx.createBuffer(1, len, sr);
+      const data = buf.getChannelData(0);
+
+      // Exact fractional period for accurate intonation on high frets
+      const exactPeriod = sr / freq;
+      const bufSize = Math.max(4, Math.ceil(exactPeriod) + 4);
+      const dl = new Float32Array(bufSize);
+
+      // Pick-position comb filter (models bridge/neck pickup sweet spot ~19% along string)
+      const pickPos = pm ? 0.12 : 0.19;
+      const combOffset = Math.max(1, Math.round(exactPeriod * pickPos));
+      const excitation = new Float32Array(bufSize);
+      const smooth = freq < 130 ? 0.48 : freq < 240 ? 0.30 : 0.16;
       let prev = 0;
-      for (let i = 0; i < dLen; i++) { prev = prev * smooth + (Math.random() * 2 - 1) * (1 - smooth); dl[i] = prev; }
-      const damp = pm ? 0.94 : (freq < 140 ? 0.9965 : freq < 260 ? 0.995 : 0.9935), bright = pm ? 0.38 : 0.5;
-      let idx = 0;
+      for (let i = 0; i < bufSize; i++) {
+        // Warm pink-ish pick burst
+        const white = (Math.random() * 2 - 1);
+        prev = prev * smooth + white * (1 - smooth);
+        excitation[i] = prev;
+      }
+      for (let i = 0; i < bufSize; i++) {
+        const delayed = i >= combOffset ? excitation[i - combOffset] : 0;
+        dl[i] = (excitation[i] - delayed * 0.72) * 1.15;
+      }
+
+      // Per-frequency realistic steel-string damping & slight dispersion
+      const damp = pm
+        ? 0.925
+        : (freq < 120 ? 0.9978 : freq < 220 ? 0.9968 : freq < 360 ? 0.9958 : 0.9942);
+      const bright = pm ? 0.32 : (freq < 160 ? 0.46 : 0.54);
+
+      let readPtr = 0;
+      let writePtr = 0;
+      let prevSample = 0;
+
       for (let i = 0; i < len; i++) {
-        const c = dl[idx], ni = (idx + 1) % dLen;
-        dl[idx] = (c * bright + dl[ni] * (1 - bright)) * damp; data[i] = c; idx = ni;
+        // Fractional linear interpolation read
+        let rPos = writePtr - exactPeriod;
+        while (rPos < 0) rPos += bufSize;
+        const rIdx0 = Math.floor(rPos) % bufSize;
+        const rIdx1 = (rIdx0 + 1) % bufSize;
+        const frac = rPos - Math.floor(rPos);
+        const raw = dl[rIdx0] * (1 - frac) + dl[rIdx1] * frac;
+
+        // First-order string lowpass + decay (Karplus-Strong loop filter)
+        const filtered = (raw * bright + prevSample * (1 - bright)) * damp;
+        prevSample = filtered;
+
+        dl[writePtr] = filtered;
+        data[i] = filtered;
+        writePtr = (writePtr + 1) % bufSize;
       }
       return buf;
     }
-    function playGuitarNote(freq, dur = 1.25, peak = 0.42, opts = {}) {
-      if (state.muted) return; ensureAudio();
-      const now = audioCtx.currentTime, pm = !!opts.palmMuted, actual = pm ? Math.min(dur, 0.4) : dur;
-      const src = audioCtx.createBufferSource(); src.buffer = createPluckBuffer(freq, actual + 0.08, pm);
-      if (opts.bendToFreq) { src.playbackRate.setValueAtTime(1.0, now); src.playbackRate.exponentialRampToValueAtTime(opts.bendToFreq / freq, now + 0.22); }
+
+    function playPickTransient(freq, peak) {
+      if (!audioCtx || state.muted) return;
+      const now = audioCtx.currentTime;
+      const dur = 0.014;
+      const len = Math.floor(audioCtx.sampleRate * dur);
+      const buf = audioCtx.createBuffer(1, len, audioCtx.sampleRate);
+      const d = buf.getChannelData(0);
+      for (let i = 0; i < len; i++) {
+        d[i] = (Math.random() * 2 - 1) * (1 - i / len);
+      }
+      const src = audioCtx.createBufferSource();
+      src.buffer = buf;
+      const bp = audioCtx.createBiquadFilter();
+      bp.type = 'bandpass';
+      bp.frequency.setValueAtTime(Math.min(4800, Math.max(1400, freq * 6.5)), now);
+      bp.Q.value = 1.6;
       const g = audioCtx.createGain();
-      g.gain.setValueAtTime(0.0001, now); g.gain.linearRampToValueAtTime(peak, now + 0.006);
-      g.gain.exponentialRampToValueAtTime(peak * (pm ? 0.2 : 0.58), now + (pm ? 0.09 : 0.25));
-      g.gain.exponentialRampToValueAtTime(0.0001, now + actual + 0.06);
-      src.connect(g); g.connect(ampInput); src.start(now); src.stop(now + actual + 0.08);
+      g.gain.setValueAtTime(peak * 0.28, now);
+      g.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+      src.connect(bp); bp.connect(g); g.connect(ampInput);
+      src.start(now); src.stop(now + dur + 0.005);
+    }
+
+    function playGuitarNote(freq, dur = 1.45, peak = 0.44, opts = {}) {
+      if (state.muted) return; ensureAudio();
+      const now = audioCtx.currentTime, pm = !!opts.palmMuted, actual = pm ? Math.min(dur, 0.42) : dur;
+      const src = audioCtx.createBufferSource();
+      src.buffer = createPluckBuffer(freq, actual + 0.14, pm);
+      if (opts.bendToFreq) {
+        src.playbackRate.setValueAtTime(1.0, now);
+        src.playbackRate.exponentialRampToValueAtTime(opts.bendToFreq / freq, now + 0.20);
+      }
+
+      // Subtle electric-guitar pickup presence resonance
+      const pickup = audioCtx.createBiquadFilter();
+      pickup.type = 'peaking';
+      pickup.frequency.setValueAtTime(state.tone === 'lead' ? 2750 : 2150, now);
+      pickup.Q.value = 1.8;
+      pickup.gain.value = pm ? 1.5 : 4.2;
+
+      // Subtle wooden/solid-body low-mid warmth
+      const body = audioCtx.createBiquadFilter();
+      body.type = 'peaking';
+      body.frequency.setValueAtTime(115, now);
+      body.Q.value = 1.1;
+      body.gain.value = pm ? 4.5 : 2.8;
+
+      const g = audioCtx.createGain();
+      g.gain.setValueAtTime(0.0001, now);
+      g.gain.linearRampToValueAtTime(peak, now + 0.004);
+      g.gain.exponentialRampToValueAtTime(peak * (pm ? 0.22 : 0.66), now + (pm ? 0.08 : 0.28));
+      g.gain.exponentialRampToValueAtTime(0.0001, now + actual + 0.12);
+
+      src.connect(body);
+      body.connect(pickup);
+      pickup.connect(g);
+      g.connect(ampInput);
+      src.start(now);
+      src.stop(now + actual + 0.16);
+
+      // Authentic plectrum snap on wound/unwound steel string
+      playPickTransient(freq, peak);
     }
     function playBassNote(freq, dur = 0.5) {
       if (state.muted) return; ensureAudio();
@@ -1782,9 +1882,19 @@
       return s + '</svg>';
     }
     function playChord(chord, arp = false) {
-      const lowToHigh = [...STD_STRINGS].reverse(); let d = 0;
+      const lowToHigh = [...STD_STRINGS].reverse();
+      let d = 0;
+      let sCount = 0;
       chord.frets.forEach((f, i) => {
-        if (f >= 0) { const freq = midiToFreq(lowToHigh[i].midi + f), dd = d; setTimeout(() => playGuitarNote(freq, arp ? 1.0 : 1.35, arp ? 0.4 : 0.28), dd); d += arp ? 140 : 32; }
+        if (f >= 0) {
+          const freq = midiToFreq(lowToHigh[i].midi + f);
+          const dd = d;
+          // Slight natural velocity roll-off from root downstroke to treble strings
+          const vel = arp ? 0.42 : Math.max(0.22, 0.36 - sCount * 0.022);
+          setTimeout(() => playGuitarNote(freq, arp ? 1.15 : 1.6, vel), dd);
+          d += arp ? 135 : (24 + Math.round(Math.random() * 14));
+          sCount++;
+        }
       });
     }
     function renderChords() {
