@@ -8,9 +8,9 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <title>FretSpark</title>
-  <link rel="manifest" href="manifest.json" />
-  <link rel="icon" type="image/png" href="icon-192.png" />
-  <link rel="apple-touch-icon" href="icon-512.png" />
+  <link rel="manifest" href="manifest.json?v=12" />
+  <link rel="icon" type="image/png" sizes="192x192" href="icon-192-v2.png" />
+  <link rel="apple-touch-icon" href="icon-512-v2.png" />
   <style>
     :root {
       --bg: #000000;
@@ -41,16 +41,22 @@
 
     * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
 
-    html, body {
+    html {
+      background: var(--bg);
+      scroll-padding-bottom: calc(150px + env(safe-area-inset-bottom, 0px));
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      touch-action: pan-y;
+    }
+    body {
       background: var(--bg);
       color: var(--text);
       font-family: var(--font);
-      min-height: 100vh;
-      scroll-padding-bottom: calc(148px + env(safe-area-inset-bottom, 0px));
-      overflow-x: hidden;
-      overscroll-behavior-y: none;
+      min-height: 100dvh;
+      overflow-x: clip;
       -webkit-font-smoothing: antialiased;
       user-select: none;
+      touch-action: pan-y;
     }
 
     /* Ultra-subtle organic depth behind Liquid Glass (restraint, zero neon) */
@@ -150,15 +156,18 @@
     }
     .icon-circle:active { transform: scale(0.92); color: #fff; }
 
-    /* Main Layout */
+    /* Main Layout (Block flow + physical bottom spacer for guaranteed Android scroll clearance) */
     main {
       max-width: 720px;
       width: 100%;
       margin: 0 auto;
-      padding: 16px 16px calc(148px + env(safe-area-inset-bottom, 0px));
-      display: flex;
-      flex-direction: column;
-      gap: 14px;
+      padding: 16px 16px 24px;
+      display: block;
+    }
+    .bottom-spacer {
+      height: calc(136px + env(safe-area-inset-bottom, 0px));
+      width: 100%;
+      pointer-events: none;
     }
     .panel { display: flex; flex-direction: column; gap: 14px; }
     .card {
@@ -349,7 +358,7 @@
     }
 
     /* Fretboard */
-    .fb-scroll { overflow-x: auto; padding-bottom: 4px; scrollbar-width: none; }
+    .fb-scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; touch-action: pan-x pan-y; padding-bottom: 4px; scrollbar-width: none; }
     .fb-scroll::-webkit-scrollbar { display: none; }
     .fb-wrap { min-width: 660px; }
     .fb-row { display: grid; grid-template-columns: 42px repeat(12, minmax(46px, 1fr)); position: relative; align-items: center; }
@@ -523,7 +532,7 @@
     /* Floating Liquid Glass Bottom Tab Bar (iOS 26 style) */
     .tabbar-wrap {
       position: fixed;
-      bottom: max(12px, env(safe-area-inset-bottom));
+      bottom: max(20px, calc(env(safe-area-inset-bottom, 0px) + 14px));
       left: 0; right: 0;
       z-index: 40;
       display: flex;
@@ -696,16 +705,16 @@
 
     /* Staggered card entrance when switching tabs */
     .panel:not(.hidden) > *:nth-child(1) { animation: panelIn 0.34s cubic-bezier(0.22, 1, 0.36, 1) 0ms both; }
-    .panel:not(.hidden) > *:nth-child(2) { animation: panelIn 0.38s cubic-bezier(0.22, 1, 0.36, 1) 45ms both; }
-    .panel:not(.hidden) > *:nth-child(3) { animation: panelIn 0.42s cubic-bezier(0.22, 1, 0.36, 1) 90ms both; }
-    .panel:not(.hidden) > *:nth-child(4) { animation: panelIn 0.46s cubic-bezier(0.22, 1, 0.36, 1) 130ms both; }
-    .panel:not(.hidden) > *:nth-child(5) { animation: panelIn 0.50s cubic-bezier(0.22, 1, 0.36, 1) 165ms both; }
-    .panel:not(.hidden) > *:nth-child(6) { animation: panelIn 0.54s cubic-bezier(0.22, 1, 0.36, 1) 195ms both; }
+    .panel:not(.hidden) > *:nth-child(2) { animation: panelIn 0.35s cubic-bezier(0.22, 1, 0.36, 1) 35ms backwards; }
+    .panel:not(.hidden) > *:nth-child(3) { animation: panelIn 0.38s cubic-bezier(0.22, 1, 0.36, 1) 70ms backwards; }
+    .panel:not(.hidden) > *:nth-child(4) { animation: panelIn 0.41s cubic-bezier(0.22, 1, 0.36, 1) 105ms backwards; }
+    .panel:not(.hidden) > *:nth-child(5) { animation: panelIn 0.44s cubic-bezier(0.22, 1, 0.36, 1) 140ms backwards; }
+    .panel:not(.hidden) > *:nth-child(6) { animation: panelIn 0.47s cubic-bezier(0.22, 1, 0.36, 1) 170ms backwards; }
 
     /* Interactive Liquid Glass specular follow highlight */
     .glass {
       position: relative;
-      overflow: hidden;
+      overflow: clip;
     }
     .glass::after {
       content: "";
@@ -1223,6 +1232,7 @@
         </div>
       </details>
     </section>
+    <div class="bottom-spacer" aria-hidden="true"></div>
   </main>
 
   <!-- Floating Liquid Glass Bottom Tab Bar -->
@@ -1721,6 +1731,7 @@
       document.querySelectorAll('.nav-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === id));
       moveTabIndicator(id, false);
       if (id !== 'tuner' && state.micActive && state.micMode === 'tuner') stopMic();
+      if (id !== 'fretboard' && state.micActive && state.micMode === 'game') stopMic();
       window.scrollTo({ top: 0, behavior: 'smooth' });
     }
     document.querySelectorAll('.nav-btn').forEach(b => b.addEventListener('click', () => switchTab(b.dataset.tab)));
@@ -1797,7 +1808,10 @@
       }, idx * 230));
     });
     document.getElementById('strumOpenBtn').addEventListener('click', () => {
-      [...STD_STRINGS].reverse().forEach((s, i) => setTimeout(() => playGuitarNote(s.freq, 1.4, 0.3), i * 38));
+      [...STD_STRINGS].reverse().forEach((s, i) => setTimeout(() => {
+        playGuitarNote(s.freq, 1.45, 0.3);
+        vibrateString(5 - i);
+      }, i * 36));
     });
 
     // --- Quiz ---
@@ -1856,7 +1870,9 @@
       document.getElementById('micGameStartBtn').textContent = 'Stop'; nextMicGameTarget();
     });
     document.getElementById('micGameUseMicBtn').addEventListener('click', () => {
-      if (!state.micGameActive) showToast('Tap Start first'); else startMic('game');
+      if (!state.micGameActive) { showToast('Tap Start first'); return; }
+      if (state.micActive && state.micMode === 'game') { stopMic(); }
+      else { startMic('game'); }
     });
 
     // --- Chords, Backing & Pedals ---
@@ -1930,7 +1946,7 @@
       if (state.progPlaying) { state.progPlaying = false; clearInterval(state.progTimer); document.getElementById('progPlayBtn').textContent = 'Play Backing Loop'; renderProgressions(); return; }
       state.progPlaying = true; state.progStep = 0; document.getElementById('progPlayBtn').textContent = 'Stop Loop';
       const beatMs = Math.round(60000 / state.bpm);
-      const stepFn = () => {
+      const stepFn = window._progStepFn = () => {
         const prog = PROGRESSIONS.find(p => p.id === state.selectedProgId);
         const chord = CHORDS.find(c => c.id === prog.chords[state.progStep]);
         if (chord) {
@@ -2027,6 +2043,7 @@
       micStream = null; micAnalyser = null;
       document.getElementById('micLevelBar').style.width = '0%';
       document.getElementById('micToggleBtn').textContent = 'Enable Live Mic';
+      const mgb = document.getElementById('micGameUseMicBtn'); if (mgb) mgb.textContent = 'Listen Mic';
       document.getElementById('tunerStatus').textContent = 'Tap Enable Mic or a String';
     }
     async function startMic(mode = 'tuner') {
@@ -2048,6 +2065,7 @@
         micAnalyser = micCtx.createAnalyser(); micAnalyser.fftSize = 2048; micBuf = new Float32Array(micAnalyser.fftSize);
         src.connect(micAnalyser); micStream = stream; state.micActive = true; state.micMode = mode;
         document.getElementById('micToggleBtn').textContent = 'Stop Mic';
+        const mgb = document.getElementById('micGameUseMicBtn'); if (mgb && mode === 'game') mgb.textContent = 'Stop Mic';
         document.getElementById('tunerStatus').textContent = 'Listening…';
         pollMic();
       } catch (err) {
@@ -2088,7 +2106,18 @@
       }
     }
     function restartMetro() { if (state.metroPlaying) { clearInterval(state.metroTimer); state.metroTimer = setInterval(metroTick, Math.round(60000 / state.bpm)); } }
-    function setBpm(v) { state.bpm = Math.max(40, Math.min(220, Math.round(v))); renderMetronome(); restartMetro(); }
+    function restartProgressionIfPlaying() {
+      if (!state.progPlaying) return;
+      clearInterval(state.progTimer);
+      const beatMs = Math.round(60000 / state.bpm);
+      state.progTimer = setInterval(window._progStepFn, beatMs * 2);
+    }
+    function setBpm(v) {
+      state.bpm = Math.max(40, Math.min(220, Math.round(v)));
+      renderMetronome();
+      restartMetro();
+      restartProgressionIfPlaying();
+    }
     document.getElementById('bpmSlider').addEventListener('input', e => setBpm(Number(e.target.value)));
     document.getElementById('bpmMinusBtn').addEventListener('click', () => setBpm(state.bpm - 5));
     document.getElementById('bpmPlusBtn').addEventListener('click', () => setBpm(state.bpm + 5));
@@ -2106,7 +2135,7 @@
     });
 
     // Riff Recorder
-    let mediaRec = null, recChunks = [], recSec = 0, recInt = null;
+    let mediaRec = null, recChunks = [], recSec = 0, recInt = null, lastRecUrl = null;
     document.getElementById('recToggleBtn').addEventListener('click', async () => {
       if (mediaRec && mediaRec.state === 'recording') { mediaRec.stop(); return; }
       if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || typeof MediaRecorder === 'undefined') return showToast('Requires Chrome over HTTPS');
@@ -2117,7 +2146,9 @@
         mediaRec.onstop = () => {
           stream.getTracks().forEach(t => t.stop()); clearInterval(recInt);
           document.getElementById('recToggleBtn').textContent = 'Record';
-          document.getElementById('recAudioEl').src = URL.createObjectURL(new Blob(recChunks, { type: mediaRec.mimeType || 'audio/webm' }));
+          if (lastRecUrl) { URL.revokeObjectURL(lastRecUrl); lastRecUrl = null; }
+          lastRecUrl = URL.createObjectURL(new Blob(recChunks, { type: mediaRec.mimeType || 'audio/webm' }));
+          document.getElementById('recAudioEl').src = lastRecUrl;
           document.getElementById('recPlaybackWrap').classList.remove('hidden');
         };
         mediaRec.start(); document.getElementById('recToggleBtn').textContent = 'Stop';
@@ -2126,6 +2157,7 @@
       } catch (e) { showToast('Mic permission denied'); }
     });
     document.getElementById('recClearBtn').addEventListener('click', () => {
+      if (lastRecUrl) { URL.revokeObjectURL(lastRecUrl); lastRecUrl = null; }
       document.getElementById('recAudioEl').src = ''; document.getElementById('recPlaybackWrap').classList.add('hidden');
       document.getElementById('recTimerBadge').textContent = '00:00';
     });
@@ -2149,20 +2181,26 @@
         return `<div class="badge-item ${un ? 'unlocked' : ''}"><span style="color:${un ? 'var(--accent)' : 'var(--text-3)'};">${ICONS.trophy}</span><div><div style="font-size:12px;font-weight:600;">${b.name}</div><div style="font-size:10px;color:var(--text-3);">${b.desc}</div></div></div>`;
       }).join('');
     }
+    let demoTimeouts = [];
+    function clearDemoTimeouts() {
+      demoTimeouts.forEach(t => clearTimeout(t));
+      demoTimeouts = [];
+    }
     function playLessonDemo(lesson) {
+      clearDemoTimeouts();
       if (lesson.tone) setToneMode(lesson.tone);
       state.demoPlayingId = lesson.id; let elapsed = 0;
       if (lesson.demo && lesson.demo.length) {
         lesson.demo.forEach((it, idx) => {
           const dd = elapsed;
-          setTimeout(() => {
+          demoTimeouts.push(setTimeout(() => {
             state.demoActiveIdx = idx; renderDrills();
             if (it.t === 'c') { const c = CHORDS.find(x => x.id === it.id); if (c) playChord(c, false); }
             else playGuitarNote(midiToFreq(it.m), Math.max(0.42, it.d + 0.12), 0.45, { palmMuted: !!it.pm, bendToFreq: it.bend ? midiToFreq(it.bend) : null });
-          }, dd);
+          }, dd));
           elapsed += it.t === 'c' ? 620 : Math.round(it.d * 1000);
         });
-        setTimeout(() => { state.demoPlayingId = null; state.demoActiveIdx = -1; renderDrills(); }, elapsed + 120);
+        demoTimeouts.push(setTimeout(() => { state.demoPlayingId = null; state.demoActiveIdx = -1; renderDrills(); }, elapsed + 120));
       } else { setBpm(lesson.bpm); showToast(`Metronome set to ${lesson.bpm} BPM`); }
     }
     function startGuidedDrill(lesson) {
@@ -2359,31 +2397,29 @@
 
     window.addEventListener('resize', () => syncAllSegmented(true));
 
-    // Specular follow sheen on Liquid Glass cards
-    document.addEventListener('pointermove', (e) => {
-      const card = e.target.closest('.glass');
-      document.querySelectorAll('.glass').forEach(c => {
-        if (c === card) {
-          const r = c.getBoundingClientRect();
-          c.style.setProperty('--mx', `${e.clientX - r.left}px`);
-          c.style.setProperty('--my', `${e.clientY - r.top}px`);
-          c.style.setProperty('--mo', '1');
-        } else {
-          c.style.setProperty('--mo', '0');
+    // Specular follow sheen on Liquid Glass cards (desktop/fine pointer only to keep Android touch scrolling silky)
+    let _activeGlowCard = null;
+    if (window.matchMedia && window.matchMedia('(pointer: fine)').matches) {
+      document.addEventListener('pointermove', (e) => {
+        const card = e.target.closest('.glass');
+        if (_activeGlowCard && _activeGlowCard !== card) {
+          _activeGlowCard.style.setProperty('--mo', '0');
+          _activeGlowCard = null;
         }
+        if (card) {
+          const r = card.getBoundingClientRect();
+          card.style.setProperty('--mx', `${e.clientX - r.left}px`);
+          card.style.setProperty('--my', `${e.clientY - r.top}px`);
+          card.style.setProperty('--mo', '1');
+          _activeGlowCard = card;
+        }
+      }, { passive: true });
+      document.addEventListener('pointerleave', () => {
+        if (_activeGlowCard) { _activeGlowCard.style.setProperty('--mo', '0'); _activeGlowCard = null; }
       });
-    }, { passive: true });
-    document.addEventListener('pointerleave', () => {
-      document.querySelectorAll('.glass').forEach(c => c.style.setProperty('--mo', '0'));
-    });
+    }
 
-    // Vibrate strings on Strum Open too
-    document.getElementById('strumOpenBtn').addEventListener('click', () => {
-      for (let i = 5; i >= 0; i--) {
-        const sIdx = i;
-        setTimeout(() => vibrateString(sIdx), (5 - sIdx) * 38);
-      }
-    });
+
 
     // --- Init ---
     initFretboardControls();
@@ -2399,7 +2435,9 @@
   </script>
   <script>
     if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
-      navigator.serviceWorker.register('sw.js').catch(() => {});
+      navigator.serviceWorker.register('sw.js?v=12').then(reg => {
+        if (reg.update) reg.update();
+      }).catch(() => {});
     }
   </script>
 </body>
